@@ -88,12 +88,39 @@ class ProblemGenerator {
     else if (angleNotation === "radian") useDeg = false;
     else useDeg = Math.random() < 0.35;
     const aDisp = useDeg ? `${ang.deg}°` : ang.rk;
+    // --- 途中式 ---
+    const aRad = ang.rk; // ラジアン表記
+    let steps;
+    if (fn === "sin") {
+      steps = [
+        `単位円上で $\\theta = ${aDisp}$ の点を考えます。`,
+        `$\\theta = ${aRad}$ は第 ${ang.deg <= 90 ? 1 : ang.deg <= 180 ? 2 : ang.deg <= 270 ? 3 : 4} 象限の角です。`,
+        `$\\sin \\theta$ は単位円上の点の $y$ 座標です。`,
+        `$\\therefore \\sin ${aDisp} = ${val.k}$`,
+      ];
+    } else if (fn === "cos") {
+      steps = [
+        `単位円上で $\\theta = ${aDisp}$ の点を考えます。`,
+        `$\\theta = ${aRad}$ は第 ${ang.deg <= 90 ? 1 : ang.deg <= 180 ? 2 : ang.deg <= 270 ? 3 : 4} 象限の角です。`,
+        `$\\cos \\theta$ は単位円上の点の $x$ 座標です。`,
+        `$\\therefore \\cos ${aDisp} = ${val.k}$`,
+      ];
+    } else {
+      const sv = V[ang.sin]; const cv = V[ang.cos];
+      steps = [
+        `$\\tan \\theta = \\dfrac{\\sin \\theta}{\\cos \\theta}$ を利用します。`,
+        `$\\sin ${aDisp} = ${sv.k},\\quad \\cos ${aDisp} = ${cv.k}$`,
+        `$\\tan ${aDisp} = \\dfrac{${sv.k}}{${cv.k}}$`,
+        `$\\therefore \\tan ${aDisp} = ${val.k}$`,
+      ];
+    }
     return {
       category: "基本値",
       text: `$\\${fn}\\,${aDisp}$ の値を求めなさい。`,
       hint: `単位円上で角度の位置を確認し、${fn === "sin" ? "y 座標" : fn === "cos" ? "x 座標" : "y/x の比"}を読み取ろう。`,
       answer: val.t,
       answerDisplay: val.k,
+      steps,
     };
   }
 
@@ -106,12 +133,21 @@ class ProblemGenerator {
     if (solutions.length === 0) return ProblemGenerator._basic();
     const ansText = solutions.map(s => s.rad).join(",");
     const ansKatex = solutions.map(s => s.rk).join(",\\;");
+    const coord = fn === "sin" ? "y 座標" : "x 座標";
+    const solList = solutions.map(s => `$\\theta = ${s.rk}$`).join("、");
+    const steps = [
+      `$\\${fn}\\,\\theta = ${val.k}$ となる $\\theta$ を $0 \\leqq \\theta < 2\\pi$ の範囲で探します。`,
+      `単位円で ${coord} が $${val.k}$ になる点を確認します。`,
+      `該当する角度は ${solList} です。`,
+      `$\\therefore \\theta = ${ansKatex}$`,
+    ];
     return {
       category: "方程式",
       text: `$0 \\leqq \\theta < 2\\pi$ のとき、$\\${fn}\\,\\theta = ${val.k}$ を満たす $\\theta$ をすべて求めなさい。`,
       hint: `${fn} θ が ${targetKey} になる角度を単位円で探そう。`,
       answer: ansText,
       answerDisplay: `\\theta = ${ansKatex}`,
+      steps,
     };
   }
 
@@ -125,31 +161,59 @@ class ProblemGenerator {
     const rng = full ? "0 \\leqq \\theta \\leqq 2\\pi" : "0 \\leqq \\theta \\leqq \\pi";
     const aS = a === 1 ? "" : String(a);
     const bS = b > 0 ? ` + ${b}` : b < 0 ? ` - ${Math.abs(b)}` : "";
+    const sinRange = full ? "-1 \\leqq \\sin \\theta \\leqq 1" : "0 \\leqq \\sin \\theta \\leqq 1";
+    const sinRangeMulti = full
+      ? `-${a} \\leqq ${aS}\\sin \\theta \\leqq ${a}`
+      : `0 \\leqq ${aS}\\sin \\theta \\leqq ${a}`;
+    const bTerm = b !== 0 ? ` ${b > 0 ? "+" : "-"} ${Math.abs(b)}` : "";
+    const steps = [
+      `$\\sin \\theta$ の範囲を求めます：$${sinRange}$`,
+      `各辺に $${a === 1 ? "" : a}$ を掛けます：$${sinRangeMulti}$`,
+      b !== 0
+        ? `各辺に $${b > 0 ? "+" : ""}${b}$ を加えます：$${minV} \\leqq ${aS}\\sin\\theta${bS} \\leqq ${maxV}$`
+        : `よって $y = ${aS}\\sin\\theta$ の範囲：$${minV} \\leqq y \\leqq ${maxV}$`,
+      `$\\therefore$ 最大値 $= ${maxV}$、最小値 $= ${minV}$`,
+    ];
     return {
       category: "最大最小",
       text: `$${rng}$ のとき、$y = ${aS}\\sin \\theta${bS}$ の最大値と最小値を求めなさい。`,
       hint: `sin θ の範囲は ${full ? "-1 ≦ sin θ ≦ 1" : "0 ≦ sin θ ≦ 1（この区間では）"}。`,
       answer: `最大値${maxV},最小値${minV}`,
       answerDisplay: `\\text{最大値} = ${maxV},\\; \\text{最小値} = ${minV}`,
+      steps,
     };
   }
 
   /* ---- 相互関係: sin θ + cos θ = S → sin θ cos θ ---- */
   static _relation(_angleNotation) {
     const pool = [
-      { s: "\\dfrac{1}{2}",  ans: "-3/8",  ak: "-\\dfrac{3}{8}" },
-      { s: "-\\dfrac{1}{2}", ans: "-3/8",  ak: "-\\dfrac{3}{8}" },
-      { s: "1",              ans: "0",     ak: "0" },
-      { s: "-1",             ans: "0",     ak: "0" },
-      { s: "0",              ans: "-1/2",  ak: "-\\dfrac{1}{2}" },
+      { s: "\\dfrac{1}{2}",  sv: "1/2",  ans: "-3/8",  ak: "-\\dfrac{3}{8}" },
+      { s: "-\\dfrac{1}{2}", sv: "-1/2", ans: "-3/8",  ak: "-\\dfrac{3}{8}" },
+      { s: "1",              sv: "1",    ans: "0",     ak: "0" },
+      { s: "-1",             sv: "-1",   ans: "0",     ak: "0" },
+      { s: "0",              sv: "0",    ans: "-1/2",  ak: "-\\dfrac{1}{2}" },
     ];
     const p = ProblemGenerator._pick(pool);
+    // s^2 = sv^2
+    const sq = (sv) => { try { const n = eval(sv.replace("√","Math.sqrt(")+")"); return String(Math.round(n*n*100)/100); } catch(e){ return sv+"²"; } };
+    const sSquared = p.sv === "1/2" || p.sv === "-1/2" ? "\\dfrac{1}{4}"
+                   : p.sv === "0" ? "0" : p.sv === "1" || p.sv === "-1" ? "1" : p.sv+"^2";
+    const steps = [
+      `$\\sin \\theta + \\cos \\theta = ${p.s}$ の両辺を $2$ 乗します。`,
+      `$(\\sin \\theta + \\cos \\theta)^2 = ${sSquared}$`,
+      `$\\sin^2 \\theta + 2\\sin \\theta \\cos \\theta + \\cos^2 \\theta = ${sSquared}$`,
+      `$\\sin^2 \\theta + \\cos^2 \\theta = 1$ を代入します：`,
+      `$1 + 2\\sin \\theta \\cos \\theta = ${sSquared}$`,
+      `$2\\sin \\theta \\cos \\theta = ${sSquared} - 1$`,
+      `$\\therefore \\sin \\theta \\cos \\theta = ${p.ak}$`,
+    ];
     return {
       category: "相互関係",
       text: `$\\sin \\theta + \\cos \\theta = ${p.s}$ のとき、$\\sin \\theta \\cos \\theta$ の値を求めなさい。`,
       hint: "両辺を 2 乗すると sin²θ + 2sinθcosθ + cos²θ = …。sin²θ + cos²θ = 1 を使おう。",
       answer: p.ans,
       answerDisplay: p.ak,
+      steps,
     };
   }
 
@@ -165,31 +229,45 @@ class ProblemGenerator {
       { k: " - \\dfrac{\\pi}{6}" },
     ];
     const phase = ProblemGenerator._pick(phases);
+    const steps = [
+      `$y = \\sin(a\\theta + b)$ の周期は $\\dfrac{2\\pi}{|a|}$ です。`,
+      `この問題では $a = ${a}$ です。`,
+      `周期 $= \\dfrac{2\\pi}{${a}} = ${period.k}$`,
+      `$\\therefore$ 周期 $= ${period.k}$`,
+    ];
     return {
       category: "グラフ",
       text: `$y = \\sin(${a}\\theta${phase.k})$ の周期を求めなさい。`,
       hint: `y = sin(aθ + b) の周期は 2π / |a|。ここでは a = ${a}。`,
       answer: period.t,
       answerDisplay: period.k,
+      steps,
     };
   }
 
   /* ---- 合成: a sinθ + b cosθ = R sin(θ + φ) ---- */
   static _composition(_angleNotation) {
     const pool = [
-      { expr: "\\sin \\theta + \\sqrt{3}\\cos \\theta",       ans: "2sin(θ+π/3)",   ak: "2\\sin\\!\\left(\\theta + \\dfrac{\\pi}{3}\\right)" },
-      { expr: "\\sin \\theta + \\cos \\theta",                 ans: "√2sin(θ+π/4)",  ak: "\\sqrt{2}\\sin\\!\\left(\\theta + \\dfrac{\\pi}{4}\\right)" },
-      { expr: "\\sqrt{3}\\sin \\theta + \\cos \\theta",       ans: "2sin(θ+π/6)",   ak: "2\\sin\\!\\left(\\theta + \\dfrac{\\pi}{6}\\right)" },
-      { expr: "\\sin \\theta - \\cos \\theta",                 ans: "√2sin(θ-π/4)",  ak: "\\sqrt{2}\\sin\\!\\left(\\theta - \\dfrac{\\pi}{4}\\right)" },
-      { expr: "\\sqrt{3}\\sin \\theta - \\cos \\theta",       ans: "2sin(θ-π/6)",   ak: "2\\sin\\!\\left(\\theta - \\dfrac{\\pi}{6}\\right)" },
+      { expr: "\\sin \\theta + \\sqrt{3}\\cos \\theta",     a:1, b:"√3", bk:"\\sqrt{3}", R:"2", Rk:"2",            phi:"+\\dfrac{\\pi}{3}",  ans: "2sin(θ+π/3)",  ak: "2\\sin\\!\\left(\\theta + \\dfrac{\\pi}{3}\\right)" },
+      { expr: "\\sin \\theta + \\cos \\theta",               a:1, b:"1",  bk:"1",          R:"√2", Rk:"\\sqrt{2}",  phi:"+\\dfrac{\\pi}{4}",  ans: "√2sin(θ+π/4)", ak: "\\sqrt{2}\\sin\\!\\left(\\theta + \\dfrac{\\pi}{4}\\right)" },
+      { expr: "\\sqrt{3}\\sin \\theta + \\cos \\theta",     a:"√3", b:"1", bk:"1",        R:"2", Rk:"2",            phi:"+\\dfrac{\\pi}{6}",  ans: "2sin(θ+π/6)",  ak: "2\\sin\\!\\left(\\theta + \\dfrac{\\pi}{6}\\right)" },
+      { expr: "\\sin \\theta - \\cos \\theta",               a:1, b:"-1", bk:"-1",         R:"√2", Rk:"\\sqrt{2}",  phi:"-\\dfrac{\\pi}{4}",  ans: "√2sin(θ-π/4)", ak: "\\sqrt{2}\\sin\\!\\left(\\theta - \\dfrac{\\pi}{4}\\right)" },
+      { expr: "\\sqrt{3}\\sin \\theta - \\cos \\theta",     a:"√3", b:"-1", bk:"-1",       R:"2", Rk:"2",            phi:"-\\dfrac{\\pi}{6}",  ans: "2sin(θ-π/6)",  ak: "2\\sin\\!\\left(\\theta - \\dfrac{\\pi}{6}\\right)" },
     ];
     const p = ProblemGenerator._pick(pool);
+    const steps = [
+      `$a\\sin\\theta + b\\cos\\theta = R\\sin(\\theta + \\varphi)$ の公式を使います。`,
+      `$R = \\sqrt{a^2 + b^2} = \\sqrt{${p.a}^2 + (${p.b})^2} = ${p.Rk}$`,
+      `$\\tan\\varphi = \\dfrac{b}{a} = \\dfrac{${p.bk}}{${p.a === 1 ? "1" : p.a}}$ より $\\varphi = ${p.phi}$`,
+      `$\\therefore ${p.expr} = ${p.ak}$`,
+    ];
     return {
       category: "合成",
       text: `$${p.expr}$ を $R\\sin(\\theta + \\varphi)$ の形に変換しなさい（$R > 0$）。`,
       hint: "R = √(a² + b²)、tan φ = b/a を利用しよう。",
       answer: p.ans,
       answerDisplay: p.ak,
+      steps,
     };
   }
 
@@ -198,36 +276,72 @@ class ProblemGenerator {
     const pool = [
       { text: "$0 \\leqq \\theta < 2\\pi$ のとき、$\\cos \\theta \\geqq \\dfrac{\\sqrt{2}}{2}$ を満たす $\\theta$ の範囲を求めなさい。",
         hint: "cos θ = √2/2 となる θ = π/4, 7π/4 を境界にして考えよう。",
-        answer: "0≦θ≦π/4,7π/4≦θ<2π", answerDisplay: "0 \\leqq \\theta \\leqq \\dfrac{\\pi}{4},\\; \\dfrac{7\\pi}{4} \\leqq \\theta < 2\\pi" },
+        answer: "0≦θ≦π/4,7π/4≦θ<2π", answerDisplay: "0 \\leqq \\theta \\leqq \\dfrac{\\pi}{4},\\; \\dfrac{7\\pi}{4} \\leqq \\theta < 2\\pi",
+        steps: [
+          "$\\cos \\theta = \\dfrac{\\sqrt{2}}{2}$ となる角度を求めます。",
+          "$\\theta = \\dfrac{\\pi}{4},\\; \\dfrac{7\\pi}{4}$ が境界です。",
+          "単位円で $x$ 座標 $\\geqq \\dfrac{\\sqrt{2}}{2}$ の範囲を確認します。",
+          "$\\therefore 0 \\leqq \\theta \\leqq \\dfrac{\\pi}{4},\\; \\dfrac{7\\pi}{4} \\leqq \\theta < 2\\pi$",
+        ] },
       { text: "$0 \\leqq \\theta < 2\\pi$ のとき、$\\sin \\theta \\geqq \\dfrac{1}{2}$ を満たす $\\theta$ の範囲を求めなさい。",
         hint: "sin θ = 1/2 となる θ = π/6, 5π/6 を境界に。",
-        answer: "π/6≦θ≦5π/6", answerDisplay: "\\dfrac{\\pi}{6} \\leqq \\theta \\leqq \\dfrac{5\\pi}{6}" },
+        answer: "π/6≦θ≦5π/6", answerDisplay: "\\dfrac{\\pi}{6} \\leqq \\theta \\leqq \\dfrac{5\\pi}{6}",
+        steps: [
+          "$\\sin \\theta = \\dfrac{1}{2}$ となる角度を求めます。",
+          "$\\theta = \\dfrac{\\pi}{6},\\; \\dfrac{5\\pi}{6}$ が境界です。",
+          "単位円で $y$ 座標 $\\geqq \\dfrac{1}{2}$ の範囲（上半分）を確認します。",
+          "$\\therefore \\dfrac{\\pi}{6} \\leqq \\theta \\leqq \\dfrac{5\\pi}{6}$",
+        ] },
       { text: "$0 \\leqq \\theta < 2\\pi$ のとき、$\\cos \\theta < -\\dfrac{1}{2}$ を満たす $\\theta$ の範囲を求めなさい。",
         hint: "cos θ = -1/2 となる θ = 2π/3, 4π/3 を境界に。",
-        answer: "2π/3<θ<4π/3", answerDisplay: "\\dfrac{2\\pi}{3} < \\theta < \\dfrac{4\\pi}{3}" },
+        answer: "2π/3<θ<4π/3", answerDisplay: "\\dfrac{2\\pi}{3} < \\theta < \\dfrac{4\\pi}{3}",
+        steps: [
+          "$\\cos \\theta = -\\dfrac{1}{2}$ となる角度を求めます。",
+          "$\\theta = \\dfrac{2\\pi}{3},\\; \\dfrac{4\\pi}{3}$ が境界です。",
+          "単位円で $x$ 座標 $< -\\dfrac{1}{2}$ の範囲（左側）を確認します。",
+          "$\\therefore \\dfrac{2\\pi}{3} < \\theta < \\dfrac{4\\pi}{3}$",
+        ] },
       { text: "$0 \\leqq \\theta < 2\\pi$ のとき、$\\sin \\theta \\leqq -\\dfrac{\\sqrt{3}}{2}$ を満たす $\\theta$ の範囲を求めなさい。",
         hint: "sin θ = -√3/2 となる θ = 4π/3, 5π/3 を境界に。",
-        answer: "4π/3≦θ≦5π/3", answerDisplay: "\\dfrac{4\\pi}{3} \\leqq \\theta \\leqq \\dfrac{5\\pi}{3}" },
+        answer: "4π/3≦θ≦5π/3", answerDisplay: "\\dfrac{4\\pi}{3} \\leqq \\theta \\leqq \\dfrac{5\\pi}{3}",
+        steps: [
+          "$\\sin \\theta = -\\dfrac{\\sqrt{3}}{2}$ となる角度を求めます。",
+          "$\\theta = \\dfrac{4\\pi}{3},\\; \\dfrac{5\\pi}{3}$ が境界です。",
+          "単位円で $y$ 座標 $\\leqq -\\dfrac{\\sqrt{3}}{2}$ の範囲（下方）を確認します。",
+          "$\\therefore \\dfrac{4\\pi}{3} \\leqq \\theta \\leqq \\dfrac{5\\pi}{3}$",
+        ] },
       { text: "$0 \\leqq \\theta < 2\\pi$ のとき、$\\sin \\theta > \\dfrac{\\sqrt{2}}{2}$ を満たす $\\theta$ の範囲を求めなさい。",
         hint: "sin θ = √2/2 となる θ = π/4, 3π/4 を境界に。",
-        answer: "π/4<θ<3π/4", answerDisplay: "\\dfrac{\\pi}{4} < \\theta < \\dfrac{3\\pi}{4}" },
+        answer: "π/4<θ<3π/4", answerDisplay: "\\dfrac{\\pi}{4} < \\theta < \\dfrac{3\\pi}{4}",
+        steps: [
+          "$\\sin \\theta = \\dfrac{\\sqrt{2}}{2}$ となる角度を求めます。",
+          "$\\theta = \\dfrac{\\pi}{4},\\; \\dfrac{3\\pi}{4}$ が境界です。",
+          "単位円で $y$ 座標 $> \\dfrac{\\sqrt{2}}{2}$ の範囲（上方）を確認します。",
+          "$\\therefore \\dfrac{\\pi}{4} < \\theta < \\dfrac{3\\pi}{4}$",
+        ] },
     ];
     const p = ProblemGenerator._pick(pool);
-    return { category: "不等式", text: p.text, hint: p.hint, answer: p.answer, answerDisplay: p.answerDisplay };
+    return { category: "不等式", text: p.text, hint: p.hint, answer: p.answer, answerDisplay: p.answerDisplay, steps: p.steps };
   }
 
   /* ---- 加法定理: sin/cos of compound angle ---- */
   static _addition(_angleNotation) {
     const pool = [
-      { text: "$\\sin 75°$ の値を加法定理を用いて求めなさい。",   hint: "75° = 45° + 30°。sin(A+B) = sinA cosB + cosA sinB", answer: "√6+√2/4", answerDisplay: "\\dfrac{\\sqrt{6}+\\sqrt{2}}{4}" },
-      { text: "$\\cos 75°$ の値を加法定理を用いて求めなさい。",   hint: "75° = 45° + 30°。cos(A+B) = cosA cosB - sinA sinB", answer: "√6-√2/4", answerDisplay: "\\dfrac{\\sqrt{6}-\\sqrt{2}}{4}" },
-      { text: "$\\sin 15°$ の値を加法定理を用いて求めなさい。",   hint: "15° = 45° - 30°。sin(A-B) = sinA cosB - cosA sinB", answer: "√6-√2/4", answerDisplay: "\\dfrac{\\sqrt{6}-\\sqrt{2}}{4}" },
-      { text: "$\\cos 15°$ の値を加法定理を用いて求めなさい。",   hint: "15° = 45° - 30°。cos(A-B) = cosA cosB + sinA sinB", answer: "√6+√2/4", answerDisplay: "\\dfrac{\\sqrt{6}+\\sqrt{2}}{4}" },
-      { text: "$\\cos 105°$ の値を加法定理を用いて求めなさい。",  hint: "105° = 60° + 45°。cos(A+B) = cosA cosB - sinA sinB", answer: "√2-√6/4", answerDisplay: "\\dfrac{\\sqrt{2}-\\sqrt{6}}{4}" },
-      { text: "$\\tan 75°$ の値を加法定理を用いて求めなさい。",   hint: "75° = 45° + 30°。tan(A+B) = (tanA + tanB)/(1 - tanA tanB)", answer: "2+√3", answerDisplay: "2+\\sqrt{3}" },
+      { text: "$\\sin 75°$ の値を加法定理を用いて求めなさい。",   hint: "75° = 45° + 30°。sin(A+B) = sinA cosB + cosA sinB", answer: "√6+√2/4", answerDisplay: "\\dfrac{\\sqrt{6}+\\sqrt{2}}{4}",
+        steps: ["$75° = 45° + 30°$ と分解します。","$\\sin(A+B) = \\sin A\\cos B + \\cos A\\sin B$ を適用します。","$\\sin 75° = \\sin 45°\\cos 30° + \\cos 45°\\sin 30°$","$= \\dfrac{\\sqrt{2}}{2}\\cdot\\dfrac{\\sqrt{3}}{2} + \\dfrac{\\sqrt{2}}{2}\\cdot\\dfrac{1}{2} = \\dfrac{\\sqrt{6}}{4} + \\dfrac{\\sqrt{2}}{4}$","$\\therefore \\sin 75° = \\dfrac{\\sqrt{6}+\\sqrt{2}}{4}$"] },
+      { text: "$\\cos 75°$ の値を加法定理を用いて求めなさい。",   hint: "75° = 45° + 30°。cos(A+B) = cosA cosB - sinA sinB", answer: "√6-√2/4", answerDisplay: "\\dfrac{\\sqrt{6}-\\sqrt{2}}{4}",
+        steps: ["$75° = 45° + 30°$ と分解します。","$\\cos(A+B) = \\cos A\\cos B - \\sin A\\sin B$ を適用します。","$\\cos 75° = \\cos 45°\\cos 30° - \\sin 45°\\sin 30°$","$= \\dfrac{\\sqrt{2}}{2}\\cdot\\dfrac{\\sqrt{3}}{2} - \\dfrac{\\sqrt{2}}{2}\\cdot\\dfrac{1}{2} = \\dfrac{\\sqrt{6}}{4} - \\dfrac{\\sqrt{2}}{4}$","$\\therefore \\cos 75° = \\dfrac{\\sqrt{6}-\\sqrt{2}}{4}$"] },
+      { text: "$\\sin 15°$ の値を加法定理を用いて求めなさい。",   hint: "15° = 45° - 30°。sin(A-B) = sinA cosB - cosA sinB", answer: "√6-√2/4", answerDisplay: "\\dfrac{\\sqrt{6}-\\sqrt{2}}{4}",
+        steps: ["$15° = 45° - 30°$ と分解します。","$\\sin(A-B) = \\sin A\\cos B - \\cos A\\sin B$ を適用します。","$\\sin 15° = \\sin 45°\\cos 30° - \\cos 45°\\sin 30°$","$= \\dfrac{\\sqrt{2}}{2}\\cdot\\dfrac{\\sqrt{3}}{2} - \\dfrac{\\sqrt{2}}{2}\\cdot\\dfrac{1}{2} = \\dfrac{\\sqrt{6}}{4} - \\dfrac{\\sqrt{2}}{4}$","$\\therefore \\sin 15° = \\dfrac{\\sqrt{6}-\\sqrt{2}}{4}$"] },
+      { text: "$\\cos 15°$ の値を加法定理を用いて求めなさい。",   hint: "15° = 45° - 30°。cos(A-B) = cosA cosB + sinA sinB", answer: "√6+√2/4", answerDisplay: "\\dfrac{\\sqrt{6}+\\sqrt{2}}{4}",
+        steps: ["$15° = 45° - 30°$ と分解します。","$\\cos(A-B) = \\cos A\\cos B + \\sin A\\sin B$ を適用します。","$\\cos 15° = \\cos 45°\\cos 30° + \\sin 45°\\sin 30°$","$= \\dfrac{\\sqrt{2}}{2}\\cdot\\dfrac{\\sqrt{3}}{2} + \\dfrac{\\sqrt{2}}{2}\\cdot\\dfrac{1}{2} = \\dfrac{\\sqrt{6}}{4} + \\dfrac{\\sqrt{2}}{4}$","$\\therefore \\cos 15° = \\dfrac{\\sqrt{6}+\\sqrt{2}}{4}$"] },
+      { text: "$\\cos 105°$ の値を加法定理を用いて求めなさい。",  hint: "105° = 60° + 45°。cos(A+B) = cosA cosB - sinA sinB", answer: "√2-√6/4", answerDisplay: "\\dfrac{\\sqrt{2}-\\sqrt{6}}{4}",
+        steps: ["$105° = 60° + 45°$ と分解します。","$\\cos(A+B) = \\cos A\\cos B - \\sin A\\sin B$ を適用します。","$\\cos 105° = \\cos 60°\\cos 45° - \\sin 60°\\sin 45°$","$= \\dfrac{1}{2}\\cdot\\dfrac{\\sqrt{2}}{2} - \\dfrac{\\sqrt{3}}{2}\\cdot\\dfrac{\\sqrt{2}}{2} = \\dfrac{\\sqrt{2}}{4} - \\dfrac{\\sqrt{6}}{4}$","$\\therefore \\cos 105° = \\dfrac{\\sqrt{2}-\\sqrt{6}}{4}$"] },
+      { text: "$\\tan 75°$ の値を加法定理を用いて求めなさい。",   hint: "75° = 45° + 30°。tan(A+B) = (tanA + tanB)/(1 - tanA tanB)", answer: "2+√3", answerDisplay: "2+\\sqrt{3}",
+        steps: ["$75° = 45° + 30°$ と分解します。","$\\tan(A+B) = \\dfrac{\\tan A + \\tan B}{1 - \\tan A\\tan B}$ を適用します。","$\\tan 75° = \\dfrac{\\tan 45° + \\tan 30°}{1 - \\tan 45°\\cdot\\tan 30°} = \\dfrac{1 + \\frac{\\sqrt{3}}{3}}{1 - \\frac{\\sqrt{3}}{3}}$","分子・分母に $3$ を掛けて $\\dfrac{3+\\sqrt{3}}{3-\\sqrt{3}}$、有理化すると","$\\therefore \\tan 75° = 2+\\sqrt{3}$"] },
     ];
     const p = ProblemGenerator._pick(pool);
-    return { category: "加法定理", text: p.text, hint: p.hint, answer: p.answer, answerDisplay: p.answerDisplay };
+    return { category: "加法定理", text: p.text, hint: p.hint, answer: p.answer, answerDisplay: p.answerDisplay, steps: p.steps };
   }
 }
 
@@ -655,6 +769,7 @@ class CanvasManager {
     this.answerRegion   = null;  // { x, y, w, h } in CSS px
     this.onRegionMarked = null;  // callback fired after a region is drawn
     this._regionBox     = null;
+    this._regionClean   = null;  // canvas copy taken before the circle stroke
 
     this._bindEvents();
     this.resize();
@@ -710,11 +825,21 @@ class CanvasManager {
     this.ctx.restore();
     this._drawGrid();
     this.answerRegion = null;
+    this._regionClean = null;
   }
 
-  clearRegion() { this.answerRegion = null; }
+  clearRegion() { this.answerRegion = null; this._regionClean = null; }
 
   /* ---- Crop the circled region into a data URL (for the reference card) ---- */
+  /* Full-canvas copy (device-pixel resolution) */
+  _snapshotCanvas() {
+    const snap = document.createElement("canvas");
+    snap.width  = this.canvas.width;
+    snap.height = this.canvas.height;
+    snap.getContext("2d").drawImage(this.canvas, 0, 0);
+    return snap;
+  }
+
   getRegionImage(pad = 14) {
     if (!this.answerRegion) return null;
     const dpr = window.devicePixelRatio || 1;
@@ -738,7 +863,9 @@ class CanvasManager {
       .getPropertyValue("--canvas-bg").trim() || "#0a0a18";
     tctx.fillStyle = bg;
     tctx.fillRect(0, 0, sw, sh);
-    tctx.drawImage(this.canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+    // Crop from the pre-circle snapshot so the circling line is not included
+    const src = this._regionClean || this.canvas;
+    tctx.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
     return tmp.toDataURL("image/png");
   }
 
@@ -828,6 +955,9 @@ class CanvasManager {
 
     if (this.tool === "region") {
       this._regionBox = { minX: pos.x, minY: pos.y, maxX: pos.x, maxY: pos.y };
+      // Snapshot the canvas BEFORE the circling stroke is drawn, so the
+      // cropped self-judge image shows only the answer (no circle line).
+      this._regionClean = this._snapshotCanvas();
       this.ctx.beginPath();
       this.ctx.moveTo(pos.x, pos.y);
       return;
@@ -1139,6 +1269,12 @@ class AppController {
       const el = document.getElementById(id);
       if (el) el.addEventListener("click", () => this._showHome());
     });
+
+    // Back button on the home screen → return to the current practice
+    const homeClose = document.getElementById("btn-home-close");
+    if (homeClose) homeClose.addEventListener("click", () => {
+      document.getElementById("home-screen").classList.add("hidden");
+    });
   }
 
   _renderHomeCategories() {
@@ -1177,6 +1313,8 @@ class AppController {
 
   _showHome() {
     this._syncHomeMode();
+    // The back button is meaningful only when reopening home mid-practice
+    document.getElementById("btn-home-close").classList.remove("hidden");
     document.getElementById("home-screen").classList.remove("hidden");
   }
 
@@ -1551,7 +1689,8 @@ class AppController {
       .replace(/\s/g, "")
       .toLowerCase()
       .replace(/[，,]/g, ",")
-      .replace(/ｐｉ|ぱい/g, "π");
+      .replace(/ｐｉ|ぱい/g, "π")
+      .replace(/°/g, "");    // °の有無を無視
     if (n.includes(",")) {
       n = n.split(",").filter(x => x !== "").sort().join(",");
     }
@@ -1573,40 +1712,61 @@ class AppController {
     if (isCorrect) this.sessionCorrect++;
     this._updateCounter();
 
-    const modal   = document.getElementById("result-modal");
-    const icon    = document.getElementById("result-icon");
-    const title   = document.getElementById("result-title");
-    const msg     = document.getElementById("result-msg");
-    const caBox   = document.getElementById("result-correct-answer");
-    const nextBtn = document.getElementById("btn-next-problem");
-
     const sessionDone = this.sessionLimit && this.sessionTotal >= this.sessionLimit;
 
-    if (isCorrect) {
-      icon.textContent  = "";
-      title.textContent = "正解";
-      title.style.color = "var(--ok)";
-      msg.textContent   = sessionDone ? "セッション終了！" : "次の問題に進みましょう。";
-      caBox.classList.add("hidden");
+    // バナー
+    const banner = document.getElementById("rs-banner");
+    const rsIcon = document.getElementById("rs-icon");
+    const rsTitle = document.getElementById("rs-title");
+    banner.className = "rs-banner " + (isCorrect ? "correct" : "incorrect");
+    rsIcon.textContent  = isCorrect ? "○" : "×";
+    rsTitle.textContent = isCorrect ? "正解！" : "不正解";
+
+    // 問題文
+    document.getElementById("rs-problem").innerHTML = problem.text;
+
+    // 正解
+    const rsAnswer = document.getElementById("rs-answer");
+    rsAnswer.className = "rs-answer-box " + (isCorrect ? "user-correct" : "user-incorrect");
+    rsAnswer.innerHTML = `$${problem.answerDisplay}$`;
+
+    // 途中式
+    const rsStepsSection = document.getElementById("rs-steps-section");
+    const rsSteps = document.getElementById("rs-steps");
+    if (problem.steps && problem.steps.length) {
+      rsStepsSection.style.display = "";
+      rsSteps.innerHTML = problem.steps.map((s, i) =>
+        `<div class="rs-step-item">
+          <span class="rs-step-num">${i + 1}</span>
+          <span class="rs-step-body">${s}</span>
+        </div>`
+      ).join("");
     } else {
-      icon.textContent  = "";
-      title.textContent = "不正解";
-      title.style.color = "var(--ng)";
-      msg.textContent   = sessionDone ? "セッション終了。正解は：" : "正解は次のとおりです。";
-      caBox.classList.remove("hidden");
-      caBox.innerHTML   = `正解：$${problem.answerDisplay}$`;
-      setTimeout(() => {
-        if (window.renderMathInElement) {
-          renderMathInElement(caBox, {
-            delimiters: [{left:"$",right:"$",display:false}],
-            throwOnError: false,
-          });
-        }
-      }, 50);
+      rsStepsSection.style.display = "none";
     }
 
-    nextBtn.textContent = sessionDone ? "結果を見る" : "次の問題へ →";
-    modal.classList.remove("hidden");
+    document.getElementById("btn-next-problem").textContent =
+      sessionDone ? "結果を見る" : "次の問題へ";
+
+    // 自動採点モード: 自己判定ボタン・囲み画像は出さず、通常フッターを表示
+    document.getElementById("rs-region-section").classList.add("hidden");
+    document.getElementById("rs-footer-judge").classList.add("hidden");
+    document.getElementById("rs-footer-normal").classList.remove("hidden");
+
+    this._showResultScreen();
+
+    // KaTeX レンダリング
+    setTimeout(() => {
+      if (window.renderMathInElement) {
+        renderMathInElement(document.getElementById("result-screen"), {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "$", right: "$", display: false },
+          ],
+          throwOnError: false,
+        });
+      }
+    }, 100);
 
     // Clear overlay editor for next use
     this.overlayEditor.clear();
@@ -1730,9 +1890,14 @@ class AppController {
   }
 
   _bindModals() {
+    // Back button → return to the problem / whiteboard (keeps the current problem)
+    document.getElementById("btn-result-back").addEventListener("click", () => {
+      this._hideResultScreen();
+    });
+
     // Next problem
     document.getElementById("btn-next-problem").addEventListener("click", () => {
-      document.getElementById("result-modal").classList.add("hidden");
+      this._hideResultScreen();
       // Check if session limit reached
       if (this.sessionLimit && this.sessionTotal >= this.sessionLimit) {
         this._showCompletionScreen();
@@ -1743,7 +1908,7 @@ class AppController {
 
     // Retry
     document.getElementById("btn-retry").addEventListener("click", () => {
-      document.getElementById("result-modal").classList.add("hidden");
+      this._hideResultScreen();
       this.editor.clear();
     });
 
@@ -1786,13 +1951,167 @@ class AppController {
       this._toast("設定を保存しました ✓");
     });
 
-    // Backdrop click
+    // Backdrop click (hint/settings only)
     document.querySelectorAll(".modal-backdrop").forEach(bd => {
       bd.addEventListener("click", () => {
         bd.closest(".modal").classList.add("hidden");
       });
     });
+
+    // 自己判定ボタン（メインパネル）
+    document.getElementById("btn-self-judge").addEventListener("click", () => {
+      this._startSelfJudge();
+    });
+
+    // 自己判定ボタン（オーバーレイ）
+    document.getElementById("btn-overlay-self-judge").addEventListener("click", () => {
+      this._closeAnswerOverlay();
+      this._startSelfJudge();
+    });
+
+    // ○正解 ボタン
+    document.getElementById("btn-judge-correct").addEventListener("click", () => {
+      this._completeSelfJudge(true);
+    });
+
+    // ×不正解 ボタン
+    document.getElementById("btn-judge-wrong").addEventListener("click", () => {
+      this._completeSelfJudge(false);
+    });
   }
+
+  /* ---- 自己判定: 囲み画像+正解を表示して○×を待つ ---- */
+  _startSelfJudge() {
+    const problem = this.currentProblem;
+    if (!problem) return;
+
+    // バナー: 判定待ち
+    document.getElementById("rs-banner").className = "rs-banner";
+    document.getElementById("rs-banner").style.background = "var(--bg)";
+    document.getElementById("rs-icon").textContent = "👁";
+    document.getElementById("rs-title").textContent = "自己判定";
+    document.getElementById("rs-title").style.color = "var(--tx)";
+
+    // 囲み画像セクションを表示
+    const regionSection = document.getElementById("rs-region-section");
+    const regionImg     = document.getElementById("rs-region-img");
+    const noRegion      = document.getElementById("rs-no-region");
+    regionSection.classList.remove("hidden");
+    const regionData = this.canvasMgr.getRegionImage();
+    if (regionData) {
+      regionImg.src = regionData;
+      regionImg.classList.remove("hidden");
+      noRegion.classList.add("hidden");
+    } else {
+      regionImg.classList.add("hidden");
+      noRegion.classList.remove("hidden");
+    }
+
+    // 問題文
+    document.getElementById("rs-problem").innerHTML = problem.text;
+
+    // 正解
+    const rsAnswer = document.getElementById("rs-answer");
+    rsAnswer.className = "rs-answer-box";
+    rsAnswer.innerHTML = `$${problem.answerDisplay}$`;
+
+    // 途中式は非表示
+    document.getElementById("rs-steps-section").style.display = "none";
+
+    // フッター切り替え: 自己判定ボタンを表示、通常フッターは隠す
+    document.getElementById("rs-footer-judge").classList.remove("hidden");
+    document.getElementById("rs-footer-normal").classList.add("hidden");
+
+    this._showResultScreen();
+
+    // KaTeX レンダリング
+    setTimeout(() => {
+      if (window.renderMathInElement) {
+        renderMathInElement(document.getElementById("result-screen"), {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "$", right: "$", display: false },
+          ],
+          throwOnError: false,
+        });
+      }
+    }, 50);
+  }
+
+  /* ---- 自己判定: ○×選択後 → 結果画面に切り替え ---- */
+  _completeSelfJudge(isCorrect) {
+    const problem = this.currentProblem;
+    if (!problem) return;
+
+    // 統計更新
+    this.sessionTotal++;
+    if (isCorrect) this.sessionCorrect++;
+    this._updateCounter();
+
+    const sessionDone = this.sessionLimit && this.sessionTotal >= this.sessionLimit;
+
+    // バナー更新
+    const banner = document.getElementById("rs-banner");
+    banner.className = "rs-banner " + (isCorrect ? "correct" : "incorrect");
+    banner.style.background = "";
+    document.getElementById("rs-icon").textContent  = isCorrect ? "○" : "×";
+    document.getElementById("rs-title").textContent = isCorrect ? "正解！" : "不正解";
+    document.getElementById("rs-title").style.color = "";
+
+    // 正解の色
+    document.getElementById("rs-answer").className =
+      "rs-answer-box " + (isCorrect ? "user-correct" : "user-incorrect");
+
+    // 囲み画像セクションは残したまま
+
+    // 途中式を表示
+    const rsStepsSection = document.getElementById("rs-steps-section");
+    const rsSteps = document.getElementById("rs-steps");
+    if (problem.steps && problem.steps.length) {
+      rsStepsSection.style.display = "";
+      rsSteps.innerHTML = problem.steps.map((s, i) =>
+        `<div class="rs-step-item">
+          <span class="rs-step-num">${i + 1}</span>
+          <span class="rs-step-body">${s}</span>
+        </div>`
+      ).join("");
+      // KaTeX
+      setTimeout(() => {
+        if (window.renderMathInElement) {
+          renderMathInElement(rsSteps, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+          });
+        }
+      }, 30);
+    } else {
+      rsStepsSection.style.display = "none";
+    }
+
+    // フッター切り替え: 通常フッターへ
+    document.getElementById("rs-footer-judge").classList.add("hidden");
+    document.getElementById("rs-footer-normal").classList.remove("hidden");
+    document.getElementById("btn-next-problem").textContent =
+      sessionDone ? "結果を見る" : "次の問題へ";
+
+    // スクロールトップに戻す
+    document.querySelector(".rs-body").scrollTop = 0;
+  }
+
+  /* ---- 結果スクリーン 表示/非表示 ---- */
+  _showResultScreen() {
+    // 通常モードの時は囲みセクション非表示・通常フッター表示
+    document.getElementById("result-screen").classList.remove("hidden");
+
+  }
+
+  _hideResultScreen() {
+    document.getElementById("result-screen").classList.add("hidden");
+  }
+
 
   /* ---- Canvas fullscreen ---- */
   _enterFullscreenCanvas() {
@@ -1904,69 +2223,100 @@ class AppController {
     if (isCorrect) this.sessionCorrect++;
     this._updateCounter();
 
-    const modal   = document.getElementById("result-modal");
-    const icon    = document.getElementById("result-icon");
-    const title   = document.getElementById("result-title");
-    const msg     = document.getElementById("result-msg");
-    const caBox   = document.getElementById("result-correct-answer");
-    const nextBtn = document.getElementById("btn-next-problem");
-
-    // Check if session limit is now reached
     const sessionDone = this.sessionLimit && this.sessionTotal >= this.sessionLimit;
 
-    if (isCorrect) {
-      icon.textContent  = "";
-      title.textContent = "正解";
-      title.style.color = "var(--ok)";
-      msg.textContent   = sessionDone ? "セッション終了！" : "次の問題に進みましょう。";
-      caBox.classList.add("hidden");
-      document.getElementById("answer-display").classList.add("flash-correct");
-      setTimeout(() => document.getElementById("answer-display").classList.remove("flash-correct"), 500);
+    // アニメーション
+    const dispEl = document.getElementById("answer-display");
+    dispEl.classList.add(isCorrect ? "flash-correct" : "flash-wrong");
+    setTimeout(() => dispEl.classList.remove("flash-correct", "flash-wrong"), 500);
+
+    // バナー
+    const banner = document.getElementById("rs-banner");
+    const rsIcon = document.getElementById("rs-icon");
+    const rsTitle = document.getElementById("rs-title");
+    banner.className = "rs-banner " + (isCorrect ? "correct" : "incorrect");
+    rsIcon.textContent  = isCorrect ? "○" : "×";
+    rsTitle.textContent = isCorrect ? "正解！" : "不正解";
+
+    // 問題文
+    const rsProblem = document.getElementById("rs-problem");
+    rsProblem.innerHTML = problem.text;
+
+    // 正解
+    const rsAnswer = document.getElementById("rs-answer");
+    rsAnswer.className = "rs-answer-box " + (isCorrect ? "user-correct" : "user-incorrect");
+    rsAnswer.innerHTML = `$${problem.answerDisplay}$`;
+
+    // 途中式
+    const rsStepsSection = document.getElementById("rs-steps-section");
+    const rsSteps = document.getElementById("rs-steps");
+    if (problem.steps && problem.steps.length) {
+      rsStepsSection.style.display = "";
+      rsSteps.innerHTML = problem.steps.map((s, i) =>
+        `<div class="rs-step-item">
+          <span class="rs-step-num">${i + 1}</span>
+          <span class="rs-step-body">${s}</span>
+        </div>`
+      ).join("");
     } else {
-      icon.textContent  = "";
-      title.textContent = "不正解";
-      title.style.color = "var(--ng)";
-      msg.textContent   = sessionDone ? "セッション終了。正解は：" : "正解は次のとおりです。";
-      caBox.classList.remove("hidden");
-      caBox.innerHTML   = `正解：$${problem.answerDisplay}$`;
-      document.getElementById("answer-display").classList.add("flash-wrong");
-      setTimeout(() => document.getElementById("answer-display").classList.remove("flash-wrong"), 500);
-      // Render KaTeX in the correct answer box
-      setTimeout(() => {
-        if (window.renderMathInElement) {
-          renderMathInElement(caBox, {
-            delimiters: [{ left: "$", right: "$", display: false }],
-            throwOnError: false,
-          });
-        }
-      }, 50);
+      rsStepsSection.style.display = "none";
     }
 
-    nextBtn.textContent = sessionDone ? "結果を見る" : "次の問題へ →";
-    modal.classList.remove("hidden");
+    // 次へボタンのラベル
+    document.getElementById("btn-next-problem").textContent =
+      sessionDone ? "結果を見る" : "次の問題へ";
+
+    // 自動採点モード: 自己判定ボタン・囲み画像は出さず、通常フッターを表示
+    document.getElementById("rs-region-section").classList.add("hidden");
+    document.getElementById("rs-footer-judge").classList.add("hidden");
+    document.getElementById("rs-footer-normal").classList.remove("hidden");
+
+    // 表示
+    this._showResultScreen();
+
+    // KaTeX レンダリング（スライドイン後）
+    setTimeout(() => {
+      if (window.renderMathInElement) {
+        renderMathInElement(document.getElementById("result-screen"), {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "$", right: "$", display: false },
+          ],
+          throwOnError: false,
+        });
+      }
+    }, 100);
   }
 
   _showCompletionScreen() {
-    const modal = document.getElementById("result-modal");
-    document.getElementById("result-icon").textContent  = "";
-    document.getElementById("result-title").textContent = "セッション終了";
-    document.getElementById("result-title").style.color = "var(--tx)";
     const pct = this.sessionTotal > 0
       ? Math.round((this.sessionCorrect / this.sessionTotal) * 100) : 0;
-    document.getElementById("result-msg").textContent =
-      `正解 ${this.sessionCorrect} / ${this.sessionTotal} 問 （${pct}%）おつかれさまでした！`;
-    document.getElementById("result-correct-answer").classList.add("hidden");
+
+    // バナー
+    document.getElementById("rs-banner").className = "rs-banner correct";
+    document.getElementById("rs-icon").textContent  = "🎉";
+    document.getElementById("rs-title").textContent = "セッション終了";
+
+    // 問題文エリアを流用してスコア表示
+    document.getElementById("rs-problem").innerHTML =
+      `正解 <strong>${this.sessionCorrect}</strong> / ${this.sessionTotal} 問`;
+    document.getElementById("rs-answer").innerHTML = `${pct}%`;
+    document.getElementById("rs-answer").className = "rs-answer-box user-correct";
+    document.getElementById("rs-steps-section").style.display = "none";
+
+    // 次へボタンを「もう一周する」に変更
     const nextBtn = document.getElementById("btn-next-problem");
     nextBtn.textContent = "もう一周する";
     nextBtn.onclick = () => {
-      modal.classList.add("hidden");
-      nextBtn.textContent = "次の問題へ →";
+      this._hideResultScreen();
+      nextBtn.textContent = "次の問題へ";
       nextBtn.onclick = null;
       this._applySessionLimit();
       this._updateCounter();
       this._generateNextProblem();
     };
-    modal.classList.remove("hidden");
+
+    this._showResultScreen();
   }
 }
 

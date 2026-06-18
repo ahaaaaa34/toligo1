@@ -29,6 +29,11 @@
 
     <!-- ===== HOME SCREEN (problem-type picker) ===== -->
     <div id="home-screen" class="home-screen">
+      <button id="btn-home-close" class="icon-btn home-close hidden" aria-label="戻る" title="演習に戻る">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+        </svg>
+      </button>
       <button id="btn-settings" class="icon-btn home-settings" aria-label="設定" title="設定">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
@@ -200,6 +205,7 @@
           <button id="btn-back-to-solve" class="pill-btn" aria-label="計算に戻る">← 計算に戻る</button>
           <div class="panel-actions">
             <span class="panel-label">解答</span>
+            <button id="btn-self-judge" class="pill-btn self-judge-btn" aria-label="自己判定">👁 自己判定</button>
             <button id="btn-clear-answer" class="pill-btn danger" aria-label="解答をクリア">クリア</button>
           </div>
         </div>
@@ -255,7 +261,7 @@
         <button class="kb-key special toggle" data-action="toggle" data-values="≦|≧" data-kind="operator" id="kb-leqgeq">≦&nbsp;≧</button>
         <button class="kb-key op toggle" data-action="toggle" data-values="<|>" data-kind="operator" id="kb-ltgt">＜&nbsp;＞</button>
         <button class="kb-key op" data-action="insert" data-value="=" id="kb-eq">＝</button>
-        <button class="kb-key op" data-action="insert" data-value="°" id="kb-degree">°</button>
+        <button class="kb-key op toggle" data-action="toggle" data-values="×|÷" data-kind="operator" id="kb-muldiv">×&nbsp;÷</button>
         <button class="kb-key op" data-action="insert" data-value="," id="kb-comma">，</button>
         <button class="kb-key num" data-action="insert" data-value="." id="kb-dot">.</button>
       </div>
@@ -339,6 +345,7 @@
         <div id="overlay-answer-tokens" class="answer-tokens"></div>
         <span class="cursor-caret" id="overlay-input-caret">|</span>
       </div>
+      <button id="btn-overlay-self-judge" class="pill-btn self-judge-btn" aria-label="自己判定">👁 自己判定</button>
       <button id="btn-overlay-clear" class="pill-btn danger" aria-label="クリア">クリア</button>
     </div>
 
@@ -350,20 +357,65 @@
     <button id="btn-overlay-hide-ref" style="display:none" aria-hidden="true"></button>
   </div><!-- /#answer-overlay -->
 
-  <!-- ===== RESULT MODAL ===== -->
-  <div id="result-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
-    <div class="modal-backdrop"></div>
-    <div class="modal-card">
-      <div id="result-icon" class="result-icon"></div>
-      <h2 id="result-title" class="result-title"></h2>
-      <p id="result-msg" class="result-msg"></p>
-      <div id="result-correct-answer" class="correct-answer-box hidden"></div>
-      <div class="modal-actions">
-        <button id="btn-next-problem" class="submit-btn">次の問題へ →</button>
-        <button id="btn-retry" class="pill-btn">もう一度</button>
-      </div>
+  <!-- ===== RESULT SCREEN (full-page) ===== -->
+  <div id="result-screen" class="result-screen hidden" role="region" aria-label="結果">
+
+    <!-- 判定バナー -->
+    <div id="rs-banner" class="rs-banner">
+      <button id="btn-result-back" class="icon-btn rs-back" aria-label="戻る" title="問題に戻る">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+        </svg>
+      </button>
+      <span id="rs-icon" class="rs-icon"></span>
+      <span id="rs-title" class="rs-title"></span>
     </div>
-  </div>
+
+    <!-- スクロールコンテンツ -->
+    <div class="rs-body">
+
+      <!-- [自己判定モード] 囲み画像 -->
+      <div id="rs-region-section" class="rs-section hidden">
+        <div class="rs-section-label">自分の答え（囲んだ箇所）</div>
+        <div class="rs-region-wrap">
+          <img id="rs-region-img" class="rs-region-img" alt="囲んだ答え" />
+          <p id="rs-no-region" class="rs-no-region hidden"></p>
+        </div>
+      </div>
+
+      <!-- 問題文リキャップ -->
+      <div class="rs-section">
+        <div class="rs-section-label">問題</div>
+        <div id="rs-problem" class="rs-problem-text"></div>
+      </div>
+
+      <!-- 正解 (常に表示) -->
+      <div class="rs-section">
+        <div class="rs-section-label">正解</div>
+        <div id="rs-answer" class="rs-answer-box"></div>
+      </div>
+
+      <!-- 途中式 -->
+      <div class="rs-section" id="rs-steps-section">
+        <div class="rs-section-label">途中式</div>
+        <div id="rs-steps" class="rs-steps"></div>
+      </div>
+
+    </div><!-- /.rs-body -->
+
+    <!-- 自己判定フッター (自己判定モード時) -->
+    <div id="rs-footer-judge" class="rs-footer rs-footer-judge hidden">
+      <button id="btn-judge-wrong" class="rs-btn-judge wrong">×&ensp;不正解</button>
+      <button id="btn-judge-correct" class="rs-btn-judge correct">○&ensp;正解</button>
+    </div>
+
+    <!-- 通常フッター -->
+    <div id="rs-footer-normal" class="rs-footer">
+      <button id="btn-retry" class="rs-btn-retry">もう一度</button>
+      <button id="btn-next-problem" class="rs-btn-next">次の問題へ <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
+    </div>
+
+  </div><!-- /#result-screen -->
 
   <!-- ===== HINT MODAL ===== -->
   <div id="hint-modal" class="modal hidden" role="dialog" aria-modal="true">
