@@ -83,6 +83,8 @@ body {
   overscroll-behavior: none;
   position: fixed;
   width: 100%;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* ==============================
@@ -2102,4 +2104,114 @@ body {
 .rs-btn-judge.wrong:hover {
   background: var(--ng);
   color: #fff;
+}
+
+/* ==============================
+   MOBILE RESPONSIVE
+   ============================== */
+@media (max-width: 600px) {
+  :root {
+    --header-height: 44px;
+  }
+
+  /* App header compact */
+  #app-header {
+    padding: 0 10px;
+  }
+  .app-logo { width: 30px; height: 30px; border-radius: 8px; }
+  .app-title { font-size: 14px; }
+  .problem-counter { font-size: 11px; padding: 3px 8px; }
+  .stats-counter { font-size: 11px; }
+
+  /* Problem panel - shorter */
+  #problem-panel { max-height: 130px; }
+  .problem-text {
+    padding: 6px 10px;
+    font-size: 13px;
+    line-height: 1.7;
+    max-height: 80px;
+  }
+  .panel-header { padding: 5px 10px; }
+  .hint-box { margin: 0 10px 6px; padding: 6px 10px; font-size: 12px; }
+
+  /* Canvas toolbar - tighter */
+  .canvas-toolbar {
+    padding: 4px 6px;
+    gap: 4px;
+  }
+  .tool-btn { width: 28px; height: 28px; }
+  .color-btn { width: 16px; height: 16px; }
+  .fullscreen-toggle { font-size: 10px; padding: 3px 8px; }
+
+  /* Keyboard: smaller keys for mobile */
+  .custom-keyboard { padding: 4px 4px 8px; gap: 3px; }
+  .kb-row { gap: 3px; }
+  .kb-key { height: 36px; font-size: 14px; border-radius: 5px; }
+  .kb-key.trig { font-size: 12px; }
+  .kb-key.special { font-size: 11px; }
+  .kb-key.wordtoggle { font-size: 10px; }
+  .kb-key.toggle { font-size: 13px; }
+  .kb-structure-row { padding-top: 3px; margin-top: 1px; }
+
+  /* Answer display */
+  .answer-display { min-height: 40px; padding: 6px 10px; margin: 4px 10px 2px; font-size: 16px; }
+  .submit-btn { margin: 4px 10px; padding: 10px; font-size: 13px; }
+
+  /* Answer overlay */
+  .answer-overlay-header { padding: 8px 10px; }
+  .answer-overlay-back { font-size: 12px; padding: 4px 10px; }
+  .answer-overlay-problem { padding: 8px 12px 6px; font-size: 13px; max-height: 90px; }
+  .answer-overlay-input-bar { padding: 4px 8px; gap: 6px; }
+  .overlay-answer-display-compact { min-height: 36px !important; padding: 4px 8px !important; font-size: 14px !important; }
+  .overlay-region-display { padding: 8px 10px; }
+  #overlay-keyboard { padding: 4px 4px 8px; gap: 3px; }
+
+  /* Result screen */
+  .rs-banner { padding: 12px 14px; gap: 10px; }
+  .rs-icon { font-size: 26px; }
+  .rs-title { font-size: 18px; }
+  .rs-body { padding: 10px 12px 6px; gap: 12px; }
+  .rs-section-label { font-size: 9px; padding: 6px 10px 3px; }
+  .rs-problem-text { padding: 8px 10px; font-size: 13px; }
+  .rs-answer-box { padding: 10px 12px; font-size: 18px; }
+  .rs-step-item { padding: 8px 10px; font-size: 13px; gap: 8px; }
+  .rs-step-num { width: 18px; height: 18px; font-size: 10px; }
+  .rs-region-img { height: 28vh; }
+  .rs-footer { padding: 10px 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); gap: 8px; }
+  .rs-btn-retry { padding: 11px; font-size: 13px; }
+  .rs-btn-next { padding: 11px 14px; font-size: 14px; }
+  .rs-btn-judge { padding: 12px; font-size: 16px; }
+
+  /* Modal */
+  .modal { padding: 12px; }
+  .modal-card { padding: 20px 16px; }
+  .result-icon { font-size: 44px; }
+  .result-title { font-size: 18px; }
+  .result-msg { font-size: 13px; }
+
+  /* Home screen */
+  .home-inner { padding: 36px 14px calc(30px + env(safe-area-inset-bottom)); }
+  .home-title { font-size: 22px; }
+  .home-logo { width: 48px; height: 48px; }
+  .home-cat-grid { gap: 8px; }
+  .home-cat-card { padding: 12px 13px; }
+  .home-cat-label { font-size: 14px; }
+
+  /* Enter answer button */
+  .enter-answer-btn { right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 8px 14px; font-size: 12px; }
+
+  /* Settings modal */
+  .settings-card { padding: 18px 14px; max-height: 85vh; }
+}
+
+/* Extra small phones */
+@media (max-width: 380px) {
+  .kb-key { height: 32px; font-size: 13px; }
+  .kb-key.trig { font-size: 11px; }
+  .kb-key.toggle { font-size: 12px; }
+  .tool-btn { width: 26px; height: 26px; }
+  .color-btn { width: 14px; height: 14px; }
+  .canvas-toolbar { padding: 3px 4px; gap: 3px; }
+  .fullscreen-toggle { display: none; }
+  .home-cat-grid { grid-template-columns: 1fr; }
 }

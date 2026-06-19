@@ -779,8 +779,15 @@ class CanvasManager {
   resize() {
     const rect = this.canvas.parentElement.getBoundingClientRect();
     const dpr  = window.devicePixelRatio || 1;
-    // Preserve content if possible
-    const snapshot = this.history.length > 0 ? this.history[this.history.length - 1] : null;
+    const oldW = this.canvas.width;
+    const oldH = this.canvas.height;
+    let tmp = null;
+    if (oldW > 0 && oldH > 0) {
+      tmp = document.createElement("canvas");
+      tmp.width = oldW;
+      tmp.height = oldH;
+      tmp.getContext("2d").drawImage(this.canvas, 0, 0);
+    }
 
     this.canvas.width  = rect.width  * dpr;
     this.canvas.height = rect.height * dpr;
@@ -789,12 +796,25 @@ class CanvasManager {
     this.ctx.scale(dpr, dpr);
 
     this._drawGrid();
-    if (snapshot) {
-      this.ctx.putImageData(snapshot, 0, 0);
+    if (tmp) {
+      this.ctx.save();
+      this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+      this.ctx.drawImage(tmp, 0, 0);
+      this.ctx.restore();
     }
   }
 
-  setTool(t)  { this.tool  = t; }
+  setTool(t) {
+    if (t === "eraser-sm") {
+      this.tool = "eraser";
+      this.eraserSize = 12;
+    } else if (t === "eraser-lg") {
+      this.tool = "eraser";
+      this.eraserSize = 38;
+    } else {
+      this.tool = t;
+    }
+  }
   setColor(c) { this.color = c; }
 
   undo() {
@@ -863,8 +883,8 @@ class CanvasManager {
       .getPropertyValue("--canvas-bg").trim() || "#0a0a18";
     tctx.fillStyle = bg;
     tctx.fillRect(0, 0, sw, sh);
-    // Crop from the pre-circle snapshot so the circling line is not included
-    const src = this._regionClean || this.canvas;
+    // Use the current canvas so content drawn AFTER circling is included
+    const src = this.canvas;
     tctx.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
     return tmp.toDataURL("image/png");
   }
@@ -1093,6 +1113,7 @@ class CanvasManager {
   }
 
   _saveHistory() {
+    if (this.canvas.width === 0 || this.canvas.height === 0) return;
     const snap = this.ctx.getImageData(0, 0, this.canvas.width, this.canvas.height);
     this.history.push(snap);
     if (this.history.length > this.MAX_UNDO) this.history.shift();
@@ -1561,9 +1582,7 @@ class AppController {
 
     // Clear canvas
     document.getElementById("tool-clear").addEventListener("click", () => {
-      if (confirm("キャンバスの内容をすべて消去しますか？")) {
-        this.canvasMgr.clearAll();
-      }
+      this.canvasMgr.clearAll();
     });
 
     // Color buttons

@@ -144,11 +144,21 @@
                 <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
               </svg>
             </button>
-            <button id="tool-eraser" class="tool-btn" data-tool="eraser" title="消しゴム">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <button id="tool-eraser-sm" class="tool-btn" data-tool="eraser-sm" title="消しゴム（小）">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M20 20H7L3 16l12-12 5 5-2.5 2.5"/><path d="M6.0001 17.0001 17 6"/>
               </svg>
             </button>
+            <button id="tool-eraser-lg" class="tool-btn" data-tool="eraser-lg" title="消しゴム（大）">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M20 20H7L3 16l12-12 5 5-2.5 2.5"/><path d="M6.0001 17.0001 17 6"/>
+              </svg>
+            </button>
+          </div>
+          <div class="tool-group stroke-colors" id="stroke-colors">
+            <button class="color-btn active" data-color="#1a1a1a" style="background:#1a1a1a" title="黒"></button>
+            <button class="color-btn" data-color="#133463" style="background:#133463" title="ネイビー"></button>
+            <button class="color-btn" data-color="#b60033" style="background:#b60033" title="赤"></button>
           </div>
           <div class="tool-group">
             <button id="tool-circle" class="tool-btn" data-tool="circle" title="単位円を描画">
@@ -156,7 +166,12 @@
                 <circle cx="12" cy="12" r="10"/><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/>
               </svg>
             </button>
-            <button id="tool-undo" class="tool-btn" title="元に戻す" id="btn-undo">
+            <button id="tool-region" class="tool-btn" data-tool="region" title="答えを囲む">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.5">
+                <rect x="3" y="5" width="18" height="14" rx="2.5"/>
+              </svg>
+            </button>
+            <button id="tool-undo" class="tool-btn" title="元に戻す">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>
               </svg>
@@ -166,20 +181,6 @@
                 <polyline points="3 6 5 6 21 6"/><path d="M19 6 18.1 20a2 2 0 0 1-2 1.9H7.9a2 2 0 0 1-2-1.9L5 6m5 0V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2"/>
               </svg>
             </button>
-          </div>
-          <div class="tool-group">
-            <button id="tool-region" class="tool-btn" data-tool="region" title="答えを囲む">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.5">
-                <rect x="3" y="5" width="18" height="14" rx="2.5"/>
-              </svg>
-            </button>
-          </div>
-          <div class="tool-group stroke-colors" id="stroke-colors">
-            <button class="color-btn active" data-color="#1a1a1a" style="background:#1a1a1a" title="黒"></button>
-            <button class="color-btn" data-color="#133463" style="background:#133463" title="ネイビー"></button>
-            <button class="color-btn" data-color="#b60033" style="background:#b60033" title="赤"></button>
-            <button class="color-btn" data-color="#2563eb" style="background:#2563eb" title="青"></button>
-            <button class="color-btn" data-color="#15803d" style="background:#15803d" title="緑"></button>
           </div>
           <button id="btn-fullscreen-canvas" class="pill-btn fullscreen-toggle" title="全画面キャンバス">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
